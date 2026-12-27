@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Permissions from 'expo-modules-core';
 import { supabase } from '../../lib/supabase';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -13,41 +12,24 @@ function midiToNoteName(midi: number): string {
   return `${name}${octave}`;
 }
 
-const STEP_MIN = 40;
-const STEP_MAX = 72;
+const STEP_TARGETS = [48, 60, 72];
 const STABILITY_MS = 800;
 
 export default function RangeFinderScreen() {
   const router = useRouter();
-  const [step, setStep] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [currentMidi, setCurrentMidi] = useState<number | null>(null);
   const [stableSince, setStableSince] = useState<number | null>(null);
   const [isLocked, setIsLocked] = useState(false);
-  const [ranges, setRanges] = useState<{ low: number | null; high: number | null }>({ low: null, high: null });
+  const [ranges, setRanges] = useState<{ low: number | null; mid: number | null; high: number | null }>({ low: null, mid: null, high: null });
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const targetMidi = STEP_MIN + stepIndex;
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const granted = await Permissions.requestPermissionsAsync([
-          Permissions.Permissions.AUDIO_RECORDING,
-        ] as any);
-        if (!cancelled && (granted as any).status !== 'granted') {
-          setError('Microphone permission is required.');
-        }
-      } catch {}
-    })();
-    return () => { cancelled = true; };
-  }, []);
+  const targetMidi = STEP_TARGETS[stepIndex] ?? 48;
 
   useEffect(() => {
     if (!recording || isLocked) return;
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     const simulate = () => {
       const noise = (Math.random() - 0.5) * 2;
       const value = targetMidi + noise;
@@ -85,10 +67,11 @@ export default function RangeFinderScreen() {
     }
     const next = { ...ranges };
     if (stepIndex === 0) next.low = targetMidi;
-    if (stepIndex === STEP_MAX - STEP_MIN) next.high = targetMidi;
+    if (stepIndex === 1) next.mid = targetMidi;
+    if (stepIndex === 2) next.high = targetMidi;
     setRanges(next);
-    if (stepIndex >= STEP_MAX - STEP_MIN) {
-      await saveRange(next.low!, next.high!);
+    if (stepIndex >= STEP_TARGETS.length - 1) {
+      await saveRange(next.low ?? targetMidi, next.mid ?? targetMidi, next.high ?? targetMidi);
       return;
     }
     setStableSince(null);
@@ -96,35 +79,27 @@ export default function RangeFinderScreen() {
     setStepIndex((i) => i + 1);
   };
 
-  const saveRange = async (low: number, high: number) => {
+  const saveRange = async (low: number, mid: number, high: number) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not signed in.');
-      const category = currentMidi != null && currentMidi < 55 ? 'baritone' : 'soprano';
+      const category = mid < 55 ? 'baritone' : 'soprano';
       await supabase.from('vocal_ranges').insert({
         user_id: user.id,
         voice_category: category,
-        comfort_root_midi: Math.round((low + high) / 2),
+        comfort_root_midi: mid,
         safe_min_midi: low,
         safe_max_midi: high,
         is_active: true,
       });
-      if (!cancelledRef.current) {
-        router.replace('/(tabs)');
-      }
+      router.replace('/(tabs)');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed.');
     }
   };
 
-  const cancelledRef = { current: false };
-  useEffect(() => {
-    cancelledRef.current = false;
-    return () => { cancelledRef.current = true; };
-  }, []);
-
-  const progress = ((stepIndex) / (STEP_MAX - STEP_MIN)) * 100;
-  const isLast = stepIndex >= STEP_MAX - STEP_MIN;
+  const progress = ((stepIndex) / (STEP_TARGETS.length - 1)) * 100;
+  const isLast = stepIndex >= STEP_TARGETS.length - 1;
 
   return (
     <View style={styles.container}>
@@ -164,11 +139,11 @@ export default function RangeFinderScreen() {
         </TouchableOpacity>
       </View>
 
-      {ranges.low != null && ranges.high != null && !isLast && (
+      {ranges.low != null && !isLast && (
         <View style={styles.rangeBox}>
           <Text style={styles.rangeLabel}>Calibrated so far</Text>
           <Text style={styles.rangeValue}>
-            {midiToNoteName(ranges.low)} - {midiToNoteName(ranges.high)}
+            {ranges.low != null ? midiToNoteName(ranges.low) : '—'} - {ranges.high != null ? midiToNoteName(ranges.high) : '—'}
           </Text>
         </View>
       )}

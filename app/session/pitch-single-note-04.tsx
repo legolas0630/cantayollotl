@@ -25,7 +25,6 @@ export default function PitchSingleNote04Screen() {
   const [beat, setBeat] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [pitch, setPitch] = useState<number | null>(null);
-  const [frameCount, setFrameCount] = useState(0);
   const [scoredFrames, setScoredFrames] = useState(0);
 
   const startTime = useRef<number>(0);
@@ -37,7 +36,6 @@ export default function PitchSingleNote04Screen() {
     setBeat(0);
     setScore(null);
     setPitch(null);
-    setFrameCount(0);
     setScoredFrames(0);
     startTime.current = Date.now();
   }, []);
@@ -58,7 +56,6 @@ export default function PitchSingleNote04Screen() {
         startTime.current = Date.now();
         frameRef.current = requestAnimationFrame(tick);
       } else if (phase === 'recording') {
-        setFrameCount((f) => f + 1);
         const simPitch = targetMidi + (Math.random() - 0.5) * 2;
         setPitch(simPitch);
         if (elapsed > MS_PER_BEAT * BEATS) {
@@ -81,11 +78,11 @@ export default function PitchSingleNote04Screen() {
   const saveSession = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      const session = { exercise_id: 'pitch-single-note-04', score };
+      const session = { exercise_id: 'pitch-single-note-04', score, user_id: user?.id ?? '' };
       if (user) {
-        await supabase.from('sessions').insert({ ...session, user_id: user.id });
+        await supabase.from('sessions').insert({ exercise_id: session.exercise_id, score: session.score, user_id: user.id });
       } else {
-        await queueOfflineSession(session);
+        await queueOfflineSession(session as any);
       }
     } catch {}
   };

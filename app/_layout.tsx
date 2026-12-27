@@ -2,12 +2,11 @@ import { Stack } from 'expo-router';
 import { SplashScreen } from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { supabase } from '../lib/supabase';
+import { View, AppState } from 'react-native';
+import { supabase, flushOfflineQueue } from '../lib/supabase';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
-  const [userLoaded, setUserLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -16,11 +15,18 @@ export default function RootLayout() {
       try {
         await supabase.auth.getUser();
       } catch {}
-      if (!cancelled) setUserLoaded(true);
       if (!cancelled) setReady(true);
     })();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state: string) => {
+      if (state === 'active') flushOfflineQueue();
+    });
+    flushOfflineQueue();
+    return () => sub.remove();
+  }, [ready]);
 
   if (!ready) {
     return (

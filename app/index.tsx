@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { supabase } from '../lib/supabase';
@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 
 export default function IndexScreen() {
   useFocusEffect(
-    useEffect(() => {
+    useCallback(() => {
       let cancelled = false;
       (async () => {
         try {
