@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { queueOfflineSession } from '../../lib/supabase';
+import { queueOfflineSession, queueOfflineCheckin } from '../../lib/supabase';
 import { Canvas } from '@shopify/react-native-skia';
 import { PitchRibbon } from '../../components/PitchRibbon';
 
@@ -87,6 +87,15 @@ export default function PitchSingleNote04Screen() {
     } catch {}
   };
 
+  const handleThroatCheckin = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await queueOfflineCheckin({ user_id: user?.id ?? '', notes: 'post-session throat check-in' } as any);
+      await (await import('../../lib/supabase')).flushOfflineQueue();
+    } catch {}
+    router.replace('/(tabs)');
+  };
+
   const handleRestart = () => {
     startCountIn();
   };
@@ -126,9 +135,14 @@ export default function PitchSingleNote04Screen() {
           <Text style={styles.btnText}>Restart</Text>
         </TouchableOpacity>
         {phase === 'done' && (
-          <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => router.replace('/(tabs)')}>
-            <Text style={styles.btnText}>Back to Home</Text>
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={handleThroatCheckin}>
+              <Text style={styles.btnText}>Throat Check-in</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => router.replace('/(tabs)')}>
+              <Text style={styles.btnText}>Back to Home</Text>
+            </TouchableOpacity>
+          </>
         )}
       </View>
 
