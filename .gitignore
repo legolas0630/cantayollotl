@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.*
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+secrets/
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+*.pem
+
+# Native build folders (managed via EAS / prebuild unless custom patches are required)
+ios/
+android/
+
+# Expo & Metro
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.orig.*
+
+# Native C++ / CMake / Gradle / CocoaPods artifacts
+.cxx/
+*.o
+*.so
+*.a
+*.dSYM*
+Pods/
+DerivedData/
+build/
+
+# EAS & store upload caches
+.eas/
+*.ipa
+*.aab
+*.apk
+
+# Supabase local CLI state
+supabase/.temp/
+supabase/.branches/
+
+# Logs & OS junk
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+.DS_Store
+Thumbs.db

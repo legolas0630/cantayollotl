@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "CantaYollotl",
+    "slug": "cantayollotl",
+    "scheme": "cantayollotl",
+    "plugins": [
+      "expo-apple-authentication",
+      "@react-native-google-signin/google-signin"
+    ]
+  }
+}
