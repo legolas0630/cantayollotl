@@ -6,6 +6,33 @@
     "plugins": [
       "expo-apple-authentication",
       "@react-native-google-signin/google-signin"
-    ]
+    ],
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "minimal-dark",
+    "newArchEnabled": true,
+    "expo": {
+      "router": {
+        "entryPoint": "(tabs)/index"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.legolas0630.cantayollotl",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "CantaYollotl needs microphone access to detect pitch."
+      }
+    },
+    "android": {
+      "package": "com.legolas0630.cantayollotl",
+      "versionCode": 1,
+      "permissions": ["RECORD_AUDIO", "INTERNET", "ACCESS_NETWORK_STATE"],
+      "uiOptions": ["MINIMIZE_NAVIGATION"],
+      " adaptiveIcon": {
+        "backgroundColor": "#070b16",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    }
   }
 }

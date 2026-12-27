@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Dimensions, AppState } from '
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { queueOfflineSession, queueOfflineCheckin } from '../../lib/supabase';
-import { Canvas } from '@shopify/react-native-skia';
+import { Canvas } from 'react-native-skia';
 import { PitchRibbon } from '../../components/PitchRibbon';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

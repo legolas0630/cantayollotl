@@ -88,10 +88,10 @@ export async function flushOfflineQueue() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     for (const s of sessions) {
-      await supabase.from('sessions').insert({ ...s, user_id: user.id });
+      await supabase.from('sessions').insert({ ...(s as any), user_id: user.id });
     }
     for (const c of checkins) {
-      await supabase.from('safety_checkins').insert({ ...c, user_id: user.id });
+      await supabase.from('safety_checkins').insert({ ...(c as any), user_id: user.id });
     }
     await SecureStore.deleteItemAsync(OFFLINE_SESSIONS_KEY);
     await SecureStore.deleteItemAsync(OFFLINE_CHECKINS_KEY);

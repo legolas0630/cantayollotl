@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { supabase } from '../../lib/supabase';
-import { restorePurchases } from '../../lib/purchases';
+import { supabase } from '../lib/supabase';
+import { restorePurchases } from '../lib/purchases';
 
 export default function PaywallScreen() {
   const router = useRouter();

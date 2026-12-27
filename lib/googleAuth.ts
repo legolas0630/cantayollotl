@@ -23,7 +23,7 @@ export async function signInWithGoogleNative() {
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
   const response = await GoogleSignin.signIn();
-  const idToken = response.data?.idToken;
+  const idToken = (response as any).data?.idToken ?? (response as any).idToken;
   if (!idToken) {
     throw new Error('Google Sign-In did not return an ID token.');
   }
