@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Dimensions, AppState } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { queueOfflineSession, queueOfflineCheckin } from '../../lib/supabase';
@@ -21,7 +21,7 @@ const MS_PER_BEAT = (60 / BPM) * 1000;
 
 export default function PitchSingleNote04Screen() {
   const router = useRouter();
-  const [phase, setPhase] = useState<'count-in' | 'recording' | 'done'>('count-in');
+  const [phase, setPhase] = useState<'count-in' | 'recording' | 'done' | 'paused'>('count-in');
   const [beat, setBeat] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [pitch, setPitch] = useState<number | null>(null);
@@ -102,6 +102,15 @@ export default function PitchSingleNote04Screen() {
 
   const width = Dimensions.get('window').width;
 
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        setPhase('paused');
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -134,6 +143,11 @@ export default function PitchSingleNote04Screen() {
         <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={handleRestart} disabled={phase === 'count-in' || phase === 'recording'}>
           <Text style={styles.btnText}>Restart</Text>
         </TouchableOpacity>
+        {phase === 'paused' && (
+          <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={() => setPhase('count-in')}>
+            <Text style={styles.btnText}>Resume</Text>
+          </TouchableOpacity>
+        )}
         {phase === 'done' && (
           <>
             <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={handleThroatCheckin}>
