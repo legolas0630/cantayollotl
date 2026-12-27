@@ -22,6 +22,7 @@ const MS_PER_BEAT = (60 / BPM) * 1000;
 export default function PitchSingleNote04Screen() {
   const router = useRouter();
   const [phase, setPhase] = useState<'count-in' | 'recording' | 'done' | 'paused'>('count-in');
+  const [highLatency, setHighLatency] = useState(false);
   const [beat, setBeat] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [pitch, setPitch] = useState<number | null>(null);
@@ -121,6 +122,11 @@ export default function PitchSingleNote04Screen() {
       </View>
 
       <View style={styles.ribbonWrap}>
+        {highLatency && (
+          <View style={styles.warningBanner}>
+            <Text style={styles.warningText}>High-latency audio route detected (Bluetooth). Timing may be affected.</Text>
+          </View>
+        )}
         <PitchRibbon width={width - 40} height={200} pitch={pitch} targetMidi={targetMidi} phase={phase} />
       </View>
 
@@ -171,6 +177,8 @@ export default function PitchSingleNote04Screen() {
 }
 
 const styles = StyleSheet.create({
+  warningBanner: { backgroundColor: 'rgba(251, 191, 36, 0.15)', borderColor: '#fbbf24', borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 12, width: '100%' },
+  warningText: { color: '#fde68a', fontSize: 12, textAlign: 'center' },
   container: { flex: 1, backgroundColor: '#070b16', padding: 20 },
   header: { alignItems: 'center', marginBottom: 16 },
   eyebrow: { color: '#38bdf8', fontSize: 12, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase' },
