@@ -12,8 +12,17 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Purchases from 'react-native-purchases';
+import { ALLOWED_DAILY_GOALS, type DailyGoalTarget } from '../../lib/dailyGoal';
+import { useI18n } from '../../lib/i18n';
+import { midiToNoteName } from '../../lib/music';
 import { hasProEntitlement, restorePurchases } from '../../lib/purchases';
-import { supabase } from '../../lib/supabase';
+import {
+  getDailyGoalTarget,
+  getLocalVocalRange,
+  isSupabaseConfigured,
+  setDailyGoalTarget,
+  supabase,
+} from '../../lib/supabase';
 import { signInWithGoogleNative } from '../../lib/googleAuth';
 
 interface ProfileRow {
@@ -32,15 +41,6 @@ interface ActiveRangeRow {
   safe_max_midi: number;
 }
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-function midiToNoteName(midi: number): string {
-  const rounded = Math.round(midi);
-  const name = NOTE_NAMES[((rounded % 12) + 12) % 12];
-  const octave = Math.floor(rounded / 12) - 1;
-  return `${name}${octave}`;
-}
-
 function getErrorCode(err: unknown): string | undefined {
   if (typeof err === 'object' && err !== null && 'code' in err) {
     return String((err as { code?: unknown }).code ?? '');
@@ -49,10 +49,12 @@ function getErrorCode(err: unknown): string | undefined {
 }
 
 export default function ProfileTabScreen() {
+  const { locale, setLocale, t } = useI18n();
   const [email, setEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [activeRange, setActiveRange] = useState<ActiveRangeRow | null>(null);
+  const [dailyGoal, setDailyGoal] = useState<DailyGoalTarget>(2);
   const [isPro, setIsPro] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -85,6 +87,21 @@ export default function ProfileTabScreen() {
         // SDK may not be configured before login
       }
 
+      const [localRange, savedGoal] = await Promise.all([
+        getLocalVocalRange(),
+        getDailyGoalTarget(),
+      ]);
+      setDailyGoal(savedGoal);
+
+      if (!isSupabaseConfigured) {
+        setUserId(null);
+        setEmail(null);
+        setProfile(null);
+        setActiveRange(localRange);
+        setIsPro(proActive);
+        return;
+      }
+
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -93,7 +110,7 @@ export default function ProfileTabScreen() {
         setUserId(null);
         setEmail(null);
         setProfile(null);
-        setActiveRange(null);
+        setActiveRange(localRange);
         setIsPro(proActive);
         return;
       }
@@ -117,7 +134,7 @@ export default function ProfileTabScreen() {
 
       const typedProfile = (prof as ProfileRow | null) ?? null;
       setProfile(typedProfile);
-      setActiveRange((range as ActiveRangeRow | null) ?? null);
+      setActiveRange((range as ActiveRangeRow | null) ?? localRange);
       setIsPro(proActive || typedProfile?.subscription_tier === 'pro');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to load profile.');
@@ -128,6 +145,11 @@ export default function ProfileTabScreen() {
 
   useEffect(() => { loadProfileData(); }, [loadProfileData]);
   useFocusEffect(useCallback(() => { loadProfileData(); }, [loadProfileData]));
+
+  const handleUpdateDailyGoal = async (target: DailyGoalTarget) => {
+    setDailyGoal(target);
+    await setDailyGoalTarget(target);
+  };
 
   const handleGoogleSignIn = async () => {
     setIsGoogleSigningIn(true);
@@ -235,13 +257,50 @@ export default function ProfileTabScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.eyebrow}>ACCOUNT & CALIBRATION</Text>
-      <Text style={styles.title}>Profile</Text>
+      <Text style={styles.title}>{t('tabProfile')}</Text>
       {errorMsg && <View style={styles.errorBox}><Text style={styles.errorText}>{errorMsg}</Text></View>}
       {statusMsg && <View style={styles.statusBox}><Text style={styles.statusText}>{statusMsg}</Text></View>}
       {isLoading ? (
         <View style={styles.loaderBox}><ActivityIndicator color="#4ade80" /></View>
       ) : (
         <>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>{t('languageLabel')}</Text>
+            <View style={styles.statsRow}>
+              <Pressable
+                style={[styles.secondaryBtn, { flex: 1 }, locale === 'en' && { borderColor: '#4ade80', backgroundColor: 'rgba(74, 222, 128, 0.12)' }]}
+                onPress={() => void setLocale('en')}
+              >
+                <Text style={[styles.secondaryBtnText, locale === 'en' && { color: '#4ade80' }]}>English</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.secondaryBtn, { flex: 1 }, locale === 'es' && { borderColor: '#4ade80', backgroundColor: 'rgba(74, 222, 128, 0.12)' }]}
+                onPress={() => void setLocale('es')}
+              >
+                <Text style={[styles.secondaryBtnText, locale === 'es' && { color: '#4ade80' }]}>Español</Text>
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>{t('dailyGoalLabel')} ({dailyGoal} {t('dailyGoalSessions')})</Text>
+            <View style={styles.statsRow}>
+              {ALLOWED_DAILY_GOALS.map((goal) => (
+                <Pressable
+                  key={goal}
+                  style={[
+                    styles.secondaryBtn,
+                    { flex: 1 },
+                    dailyGoal === goal && { borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.14)' },
+                  ]}
+                  onPress={() => void handleUpdateDailyGoal(goal)}
+                >
+                  <Text style={[styles.secondaryBtnText, dailyGoal === goal && { color: '#38bdf8' }]}>
+                    {goal}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           <View style={styles.card}>
             <Text style={styles.cardLabel}>Account</Text>
             {userId ? (
@@ -285,6 +344,9 @@ export default function ProfileTabScreen() {
             <Pressable style={styles.secondaryBtn} onPress={() => router.push('/(onboarding)/range-finder')}>
               <Text style={styles.secondaryBtnText}>Recalibrate Vocal Range (800ms Lock)</Text>
             </Pressable>
+            <Pressable style={styles.secondaryBtn} onPress={() => router.push('/range-history')}>
+              <Text style={styles.secondaryBtnText}>{t('rangeHistoryBtn')}</Text>
+            </Pressable>
           </View>
           <View style={styles.card}>
             <Text style={styles.cardLabel}>Subscription & Data</Text>
@@ -295,6 +357,9 @@ export default function ProfileTabScreen() {
             )}
             <Pressable style={styles.secondaryBtn} disabled={isRestoring} onPress={handleRestorePurchases}>
               {isRestoring ? <ActivityIndicator color="#e2e8f0" /> : <Text style={styles.secondaryBtnText}>Restore Purchases</Text>}
+            </Pressable>
+            <Pressable style={styles.secondaryBtn} onPress={() => router.push('/diagnostics')}>
+              <Text style={styles.secondaryBtnText}>{t('diagnosticsTitle')}</Text>
             </Pressable>
             {userId && (
               <>

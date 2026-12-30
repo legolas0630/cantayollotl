@@ -1,8 +1,7 @@
-import { useEffect, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { supabase } from '../lib/supabase';
-import { router } from 'expo-router';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export default function IndexScreen() {
   useFocusEffect(
@@ -10,7 +9,13 @@ export default function IndexScreen() {
       let cancelled = false;
       (async () => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
+          if (!isSupabaseConfigured) {
+            if (!cancelled) router.replace('/auth');
+            return;
+          }
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
           if (!cancelled) {
             if (user) {
               const { data: range } = await supabase
@@ -27,10 +32,16 @@ export default function IndexScreen() {
         } catch {
           if (!cancelled) router.replace('/auth');
         } finally {
-          if (!cancelled) SplashScreen.hideAsync();
+          if (!cancelled) {
+            try {
+              await SplashScreen.hideAsync();
+            } catch {}
+          }
         }
       })();
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     }, [])
   );
   return null;

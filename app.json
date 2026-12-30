@@ -3,33 +3,39 @@
     "name": "CantaYollotl",
     "slug": "cantayollotl",
     "scheme": "cantayollotl",
-    "plugins": [
-      "expo-apple-authentication",
-      "@react-native-google-signin/google-signin"
-    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "minimal-dark",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "expo": {
-      "router": {
-        "entryPoint": "(tabs)/index"
-      }
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#070b16"
     },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-apple-authentication",
+      "@react-native-google-signin/google-signin",
+      "expo-audio"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.legolas0630.cantayollotl",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "CantaYollotl needs microphone access to detect pitch."
+        "NSMicrophoneUsageDescription": "CantaYollotl needs microphone access to detect pitch in real time on-device. Audio is never recorded or uploaded."
       }
     },
     "android": {
       "package": "com.legolas0630.cantayollotl",
       "versionCode": 1,
-      "permissions": ["RECORD_AUDIO", "INTERNET", "ACCESS_NETWORK_STATE"],
-      "uiOptions": ["MINIMIZE_NAVIGATION"],
-      " adaptiveIcon": {
+      "permissions": [
+        "RECORD_AUDIO",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
+      "adaptiveIcon": {
         "backgroundColor": "#070b16",
         "foregroundImage": "./assets/adaptive-icon.png"
       }

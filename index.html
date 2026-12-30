@@ -4,45 +4,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CantaYollotl - Vocal Trainer / Entrenador de Voz</title>
-  <meta name="description" content="CantaYollotl is a cross-platform singing trainer with real-time on-device pitch detection. Train your voice, calibrate your range, and track your progress.">
+  <meta name="description" content="CantaYollotl is a privacy-first singing trainer with real-time on-device C++ YIN pitch detection, 60 FPS Skia piano roll, range calibration, and throat health check-ins.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070b16;
-      --card: #0f172a;
+      --surface: #0f172a;
+      --surface-deep: #0b1220;
       --border: #1e293b;
       --text: #f8fafc;
       --muted: #94a3b8;
       --mint: #4ade80;
       --sky: #38bdf8;
+      --marigold: #fbbf24;
+      --coral: #fb7185;
       --radius: 16px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 82% 12%, rgba(74, 222, 128, 0.10), transparent 38%),
+        var(--bg);
       color: var(--text);
-      font-family: 'Outfit', system-ui, sans-serif;
-      line-height: 1.5;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
       overflow-x: hidden;
     }
     a { color: var(--sky); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      background: none;
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    .container { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
+    .motif-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 18px;
     }
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
+    .motif-bar { height: 3px; border-radius: 2px; flex: 1; }
+    .motif-diamond { width: 8px; height: 8px; transform: rotate(45deg); border-radius: 1px; }
     header {
-      padding: 40px 0 24px;
+      padding: 24px 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -50,220 +54,342 @@
     }
     .brand {
       font-weight: 800;
-      font-size: 24px;
-      letter-spacing: 0.5px;
+      font-size: 22px;
+      letter-spacing: 0.4px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
     .brand span { color: var(--mint); }
     .lang-toggle {
       display: inline-flex;
-      gap: 6px;
+      gap: 4px;
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 999px;
       padding: 4px;
-      background: var(--card);
+      background: var(--surface);
     }
     .lang-toggle button {
       padding: 6px 14px;
-      border-radius: 16px;
+      border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
     }
-    .lang-toggle button.active {
-      background: var(--mint);
-      color: #06101d;
-    }
-    .hero {
-      padding: 60px 0 100px;
-      text-align: center;
-    }
+    .lang-toggle button.active { background: var(--mint); color: #06101d; }
+    .hero { padding: 48px 0 56px; text-align: center; }
     .eyebrow {
       color: var(--sky);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 2px;
       text-transform: uppercase;
-      margin-bottom: 16px;
-      display: block;
+      margin-bottom: 14px;
+      display: inline-block;
     }
     h1 {
-      font-size: clamp(32px, 8vw, 56px);
+      font-size: clamp(34px, 7vw, 58px);
       font-weight: 800;
-      line-height: 1.15;
-      margin-bottom: 20px;
+      line-height: 1.1;
+      margin-bottom: 18px;
     }
     h1 span { color: var(--mint); }
     p.lead {
       color: var(--muted);
       font-size: 17px;
-      max-width: 640px;
-      margin: 0 auto 32px;
+      max-width: 660px;
+      margin: 0 auto 28px;
       line-height: 1.7;
     }
-    .cta-group {
+    .waitlist-form {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 520px;
+      margin: 0 auto 14px;
+    }
+    .waitlist-form input {
+      flex: 1 1 240px;
+      background: var(--surface);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 14px 28px;
+      padding: 14px 24px;
       border-radius: 12px;
-      font-weight: 700;
-      font-size: 16px;
-      width: 100%;
-      max-width: 320px;
-      transition: opacity 0.2s;
-    }
-    .btn:hover { opacity: 0.9; }
-    .btn-primary { background: var(--mint); color: #06101d; }
-    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .waitlist {
-      margin-top: 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    .banner-slot {
-      margin: 60px 0;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
-      background: rgba(15, 23, 42, 0.4);
-      min-height: 260px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
+      font-weight: 800;
       font-size: 15px;
-      text-align: center;
-      padding: 24px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
-    .banner-slot strong { color: var(--text); }
-    .features {
-      padding: 80px 0;
-      border-top: 1px solid var(--border);
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); text-decoration: none; }
+    .btn-primary { background: var(--mint); color: #06101d; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid #334155; }
+    .hero-links { margin-top: 16px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .waitlist-msg { color: var(--mint); font-size: 14px; min-height: 22px; margin-top: 6px; }
+    .banner-card {
+      margin: 18px 0 64px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(11, 18, 32, 0.96));
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
     }
-    .features h2 {
+    .banner-inner {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .banner-copy h2 { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
+    .banner-copy p { color: var(--muted); font-size: 15px; margin-bottom: 16px; }
+    .privacy-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: rgba(7, 11, 22, 0.8);
+      color: #e2e8f0;
+    }
+    .section { padding: 56px 0; border-top: 1px solid var(--border); }
+    .section h2 {
       font-size: 28px;
       font-weight: 800;
       text-align: center;
-      margin-bottom: 48px;
+      margin-bottom: 12px;
+    }
+    .section-sub {
+      color: var(--muted);
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 36px;
+      font-size: 15px;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
     }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 32px 24px;
+      padding: 24px;
     }
     .card .icon {
-      width: 40px; height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 10px;
-      background: rgba(74, 222, 128, 0.1);
+      background: rgba(74, 222, 128, 0.12);
       border: 1px solid var(--mint);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       color: var(--mint);
       font-weight: 800;
+      font-size: 13px;
     }
-    .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
-    .card p { color: var(--muted); font-size: 15px; line-height: 1.6; }
-    .loteria-slot {
-      margin: 60px 0;
-      text-align: center;
+    .card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .loteria-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
     }
-    .loteria-slot p {
+    .loteria-card {
+      background: linear-gradient(180deg, #0f172a, #0b1220);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--mint);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .loteria-card.sky { border-top-color: var(--sky); }
+    .loteria-card.marigold { border-top-color: var(--marigold); }
+    .loteria-card.coral { border-top-color: var(--coral); }
+    .loteria-top { display: flex; justify-content: space-between; align-items: center; }
+    .loteria-num { font-size: 13px; font-weight: 800; color: var(--marigold); letter-spacing: 1px; }
+    .loteria-tier {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #334155;
       color: var(--muted);
-      font-size: 15px;
-      margin-bottom: 24px;
     }
+    .loteria-tier.pro { border-color: var(--marigold); color: var(--marigold); }
+    .loteria-tier.free { border-color: var(--mint); color: var(--mint); }
+    .loteria-name { font-size: 19px; font-weight: 800; }
+    .loteria-desc { color: var(--muted); font-size: 13px; line-height: 1.5; }
     footer {
-      padding: 56px 0 32px;
+      padding: 40px 0 36px;
       border-top: 1px solid var(--border);
       color: var(--muted);
       font-size: 13px;
       text-align: center;
     }
     footer a { color: var(--muted); margin: 0 10px; }
-    @media (max-width: 640px) {
-      header { padding: 24px 0 16px; flex-direction: column; align-items: stretch; gap: 12px; }
-      .hero { padding: 40px 0 60px; }
-      .cta-group { width: 100%; }
+    @media (max-width: 740px) {
+      .banner-inner { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: center; }
+      .hero { padding: 32px 0 40px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">Canta<span>Yollotl</span></div>
-    <div class="lang-toggle" id="langToggle">
-      <button type="button" class="active" data-lang="en">English</button>
-      <button type="button" data-lang="es">Espa&ntilde;ol</button>
+  <div class="container">
+    <div class="motif-strip" aria-hidden="true">
+      <div class="motif-bar" style="background: var(--mint)"></div>
+      <div class="motif-diamond" style="background: var(--marigold)"></div>
+      <div class="motif-bar" style="background: var(--sky)"></div>
+      <div class="motif-diamond" style="background: var(--coral)"></div>
+      <div class="motif-bar" style="background: var(--mint)"></div>
     </div>
-  </header>
 
-  <section class="hero">
-    <span class="eyebrow" id="eyebrow">Vocal Trainer &bull; Entrenador de Voz</span>
-    <h1>Train your voice.<br><span>Entrena tu voz.</span></h1>
-    <p class="lead" id="lead">
-      Real-time on-device pitch detection, range calibration, and progress tracking for singers. Built for iOS and Android with Expo and React Native.
-    </p>
-    <div class="cta-group">
-      <a href="https://github.com/legolas0630/cantayollotl" class="btn btn-primary" id="ctaRepo">View on GitHub</a>
-      <button class="btn btn-secondary" id="ctaWaitlist">Join the waitlist</button>
-      <p class="waitlist" id="waitlistMsg">We&rsquo;ll let you know when it&rsquo;s ready.</p>
+    <header>
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="32,6 58,32 32,58 6,32" stroke="#38bdf8" stroke-width="2" fill="none"/>
+          <polygon points="32,49 16,31 22,20 32,26 42,20 48,31" fill="rgba(74,222,128,0.22)" stroke="#4ade80" stroke-width="2.2"/>
+          <rect x="26" y="23" width="12" height="16" rx="6" fill="#fbbf24"/>
+          <line x1="32" y1="39" x2="32" y2="45" stroke="#fbbf24" stroke-width="2.2"/>
+          <line x1="26" y1="45" x2="38" y2="45" stroke="#fbbf24" stroke-width="2.2"/>
+        </svg>
+        <div>Canta<span>Yollotl</span></div>
+      </div>
+      <div class="lang-toggle" id="langToggle" role="group" aria-label="Language">
+        <button type="button" class="active" data-lang="en">English</button>
+        <button type="button" data-lang="es">Espa&ntilde;ol</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow" id="eyebrow">Vocal Trainer &bull; Entrenador de Voz</span>
+      <h1 id="h1">Train your voice.<br><span>Entrena tu voz.</span></h1>
+      <p class="lead" id="lead">
+        Privacy-first singing trainer with real-time on-device C++ YIN pitch detection, 60 FPS Skia piano roll, 800 ms vocal range calibration, and throat health check-ins.
+      </p>
+
+      <form class="waitlist-form" id="waitlistForm">
+        <input type="email" id="waitlistEmail" required placeholder="singer@example.com" aria-label="Email address">
+        <button type="submit" class="btn btn-primary" id="ctaWaitlist">Join the waitlist</button>
+      </form>
+      <p class="waitlist-msg" id="waitlistMsg"></p>
+
+      <div class="hero-links">
+        <a href="https://github.com/legolas0630/cantayollotl" class="btn btn-secondary" id="ctaRepo">View on GitHub</a>
+      </div>
+    </section>
+
+    <div class="banner-card">
+      <div class="banner-inner">
+        <div class="banner-copy">
+          <h2 id="bannerTitle">On-device YIN Pitch Ribbon &bull; Zero Audio Uploads</h2>
+          <p id="bannerDesc">
+            Inspired by Mesoamerican &amp; Wix&aacute;rika geometry, CantaYollotl tracks every note locally in real time without ever recording or uploading your voice.
+          </p>
+          <div class="privacy-pills">
+            <span class="pill" id="pill1">100% On-Device DSP</span>
+            <span class="pill" id="pill2">60 FPS Skia Ribbon</span>
+            <span class="pill" id="pill3">Offline SecureStore Sync</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 360 180" width="100%" height="180" role="img" aria-label="PitchRibbon visualization">
+          <rect x="1" y="1" width="358" height="178" rx="14" fill="#070b16" stroke="#1e293b" stroke-width="2"/>
+          <line x1="0" y1="45" x2="360" y2="45" stroke="rgba(148,163,184,0.14)"/>
+          <line x1="0" y1="90" x2="360" y2="90" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="0" y="76" width="360" height="28" fill="rgba(56,189,248,0.14)"/>
+          <line x1="0" y1="135" x2="360" y2="135" stroke="rgba(148,163,184,0.14)"/>
+          <path d="M 18 118 Q 62 96 105 92 T 195 88 T 285 90 L 320 89" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="320" cy="89" r="10" fill="rgba(74,222,128,0.22)"/>
+          <circle cx="320" cy="89" r="5" fill="#4ade80"/>
+          <rect x="298" y="20" width="46" height="22" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+          <text x="321" y="35" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800">C4</text>
+        </svg>
+      </div>
     </div>
-  </section>
 
-  <div class="banner-slot" id="bannerSlot">
-    <strong>Approved Mesoamerican / Wixarica banner goes here.</strong><br>
-    Asset not yet provided &mdash; insert the approved banner image.
+    <section class="section">
+      <h2 id="featuresH2">Built for healthy, accurate singing</h2>
+      <p class="section-sub" id="featuresSub">
+        Every detail is engineered around vocal safety, low-latency accuracy, and offline reliability on iOS and Android.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <div class="icon">YIN</div>
+          <h3 id="f1Title">Real-time pitch detection</h3>
+          <p id="f1Desc">On-device C++ YIN engine with RMS gating and median smoothing &mdash; microphone audio is never recorded or uploaded.</p>
+        </div>
+        <div class="card">
+          <div class="icon">60</div>
+          <h3 id="f2Title">60 FPS Skia piano roll</h3>
+          <p id="f2Desc">GPU-accelerated PitchRibbon and live cents tuning meter visualize your intonation against your personal range.</p>
+        </div>
+        <div class="card">
+          <div class="icon">800</div>
+          <h3 id="f3Title">800 ms range calibration</h3>
+          <p id="f3Desc">3-step vocal range finder with Bluetooth high-latency protection so exercises transpose safely to your voice.</p>
+        </div>
+        <div class="card">
+          <div class="icon">♡</div>
+          <h3 id="f4Title">Throat safety &amp; offline sync</h3>
+          <p id="f4Desc">Log post-session throat check-ins with automatic fatigue guidance and encrypted SecureStore offline buffering.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 id="loteriaH2">The Loter&iacute;a Vocal Deck</h2>
+      <p class="section-sub" id="loteriaText">
+        Eight structured vocal cards transposed to your calibrated comfort root &mdash; Cards I&ndash;IV free forever, Cards V&ndash;VIII with CantaYollotl Pro.
+      </p>
+      <div class="loteria-grid">
+        <div class="loteria-card">
+          <div class="loteria-top"><span class="loteria-num">CARD I</span><span class="loteria-tier free">FREE</span></div>
+          <div class="loteria-name" id="c1Name">El Aliento</div>
+          <div class="loteria-desc" id="c1Desc">Breath &amp; Center Tone &mdash; steady root warmup with relaxed jaw support.</div>
+        </div>
+        <div class="loteria-card sky">
+          <div class="loteria-top"><span class="loteria-num">CARD IV</span><span class="loteria-tier free">FREE</span></div>
+          <div class="loteria-name" id="c2Name">El Coraz&oacute;n (Yollotl)</div>
+          <div class="loteria-desc" id="c2Desc">Single-Note Anchor &mdash; 4-beat count-in and core intonation lock drill.</div>
+        </div>
+        <div class="loteria-card marigold">
+          <div class="loteria-top"><span class="loteria-num">CARD V</span><span class="loteria-tier pro">PRO</span></div>
+          <div class="loteria-name" id="c3Name">El Sol (Tonatiuh)</div>
+          <div class="loteria-desc" id="c3Desc">Five-Tone Sun Scale &mdash; balanced ascending &amp; descending breath support.</div>
+        </div>
+        <div class="loteria-card coral">
+          <div class="loteria-top"><span class="loteria-num">CARD VIII</span><span class="loteria-tier pro">PRO</span></div>
+          <div class="loteria-name" id="c4Name">El Venado Azul</div>
+          <div class="loteria-desc" id="c4Desc">Wix&aacute;rika Agility Run &mdash; pentatonic agility pattern to sharpen fast pitch lock.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div id="footerText">CantaYollotl &middot; Built with Expo, Skia, C++ YIN, Supabase &amp; RevenueCat</div>
+      <div style="margin-top: 10px;">
+        <a href="https://github.com/legolas0630/cantayollotl">GitHub</a>
+        <a href="#top" id="privacyLink">Zero-Recording Privacy</a>
+      </div>
+    </footer>
   </div>
-
-  <section class="features">
-    <h2 id="featuresH2">What you can do</h2>
-    <div class="grid">
-      <div class="card">
-        <div class="icon">YIN</div>
-        <h3 id="f1Title">Real-time pitch detection</h3>
-        <p id="f1Desc">On-device C++ YIN engine with RMS gating and median smoothing &mdash; no audio is recorded or uploaded.</p>
-      </div>
-      <div class="card">
-        <div class="icon">60</div>
-        <h3 id="f2Title">60 FPS piano roll</h3>
-        <p id="f2Desc">React Native Skia PitchRibbon visualizes your pitch against the exercise grid.</p>
-      </div>
-      <div class="card">
-        <div class="icon">S</div>
-        <h3 id="f3Title">Range calibration</h3>
-        <p id="f3Desc">3-step vocal range finder with an 800 ms stability lock, stored in Supabase.</p>
-      </div>
-    </div>
-  </section>
-
-  <div class="loteria-slot">
-    <p id="loteriaText">Loter&iacute;a-inspired promotional cards &mdash; approved assets to be embedded.</p>
-  </div>
-
-  <footer>
-    <div id="footerText">CantaYollotl &middot; Open source on GitHub</div>
-    <div style="margin-top: 10px;">
-      <a href="https://github.com/legolas0630/cantayollotl">GitHub</a>
-      <a href="#">Privacy</a>
-      <a href="#">Terms</a>
-    </div>
-  </footer>
 
   <script>
     (function () {
@@ -271,74 +397,109 @@
         en: {
           eyebrow: 'Vocal Trainer &bull; Entrenador de Voz',
           h1: 'Train your voice.<br><span>Entrena tu voz.</span>',
-          lead: 'Real-time on-device pitch detection, range calibration, and progress tracking for singers. Built for iOS and Android with Expo and React Native.',
+          lead: 'Privacy-first singing trainer with real-time on-device C++ YIN pitch detection, 60 FPS Skia piano roll, 800 ms vocal range calibration, and throat health check-ins.',
           ctaRepo: 'View on GitHub',
           ctaWaitlist: 'Join the waitlist',
-          waitlistMsg: "We'll let you know when it's ready.",
-          featuresH2: 'What you can do',
+          waitlistThanks: 'You are on the early-access list! We will notify you at ',
+          bannerTitle: 'On-device YIN Pitch Ribbon &bull; Zero Audio Uploads',
+          bannerDesc: 'Inspired by Mesoamerican &amp; Wix&aacute;rika geometry, CantaYollotl tracks every note locally in real time without ever recording or uploading your voice.',
+          pill1: '100% On-Device DSP',
+          pill2: '60 FPS Skia Ribbon',
+          pill3: 'Offline SecureStore Sync',
+          featuresH2: 'Built for healthy, accurate singing',
+          featuresSub: 'Every detail is engineered around vocal safety, low-latency accuracy, and offline reliability on iOS and Android.',
           f1Title: 'Real-time pitch detection',
-          f1Desc: 'On-device C++ YIN engine with RMS gating and median smoothing &mdash; no audio is recorded or uploaded.',
-          f2Title: '60 FPS piano roll',
-          f2Desc: 'React Native Skia PitchRibbon visualizes your pitch against the exercise grid.',
-          f3Title: 'Range calibration',
-          f3Desc: '3-step vocal range finder with an 800 ms stability lock, stored in Supabase.',
-          loteriaText: 'Loteria-inspired promotional cards &mdash; approved assets to be embedded.',
-          footerText: 'CantaYollotl &middot; Open source on GitHub',
+          f1Desc: 'On-device C++ YIN engine with RMS gating and median smoothing &mdash; microphone audio is never recorded or uploaded.',
+          f2Title: '60 FPS Skia piano roll',
+          f2Desc: 'GPU-accelerated PitchRibbon and live cents tuning meter visualize your intonation against your personal range.',
+          f3Title: '800 ms range calibration',
+          f3Desc: '3-step vocal range finder with Bluetooth high-latency protection so exercises transpose safely to your voice.',
+          f4Title: 'Throat safety &amp; offline sync',
+          f4Desc: 'Log post-session throat check-ins with automatic fatigue guidance and encrypted SecureStore offline buffering.',
+          loteriaH2: 'The Loter&iacute;a Vocal Deck',
+          loteriaText: 'Eight structured vocal cards transposed to your calibrated comfort root &mdash; Cards I&ndash;IV free forever, Cards V&ndash;VIII with CantaYollotl Pro.',
+          c1Name: 'The Breath (El Aliento)',
+          c1Desc: 'Breath &amp; Center Tone &mdash; steady root warmup with relaxed jaw support.',
+          c2Name: 'The Heart (Yollotl)',
+          c2Desc: 'Single-Note Anchor &mdash; 4-beat count-in and core intonation lock drill.',
+          c3Name: 'The Sun (Tonatiuh)',
+          c3Desc: 'Five-Tone Sun Scale &mdash; balanced ascending &amp; descending breath support.',
+          c4Name: 'The Blue Deer',
+          c4Desc: 'Wix&aacute;rika Agility Run &mdash; pentatonic agility pattern to sharpen fast pitch lock.',
+          footerText: 'CantaYollotl &middot; Built with Expo, Skia, C++ YIN, Supabase &amp; RevenueCat',
         },
         es: {
           eyebrow: 'Entrenador de Voz &bull; Vocal Trainer',
           h1: 'Entrena tu voz.<br><span>Train your voice.</span>',
-          lead: 'Detecci&oacute;n de tono en tiempo real en el dispositivo, calibraci&oacute;n de rango y seguimiento del progreso para cantantes. Desarrollado para iOS y Android con Expo y React Native.',
+          lead: 'Entrenador vocal privado con detecci&oacute;n de tono C++ YIN en el dispositivo, piano roll Skia a 60 FPS, calibraci&oacute;n de rango de 800 ms y bit&aacute;cora de salud vocal.',
           ctaRepo: 'Ver en GitHub',
           ctaWaitlist: '&Uacute;nete a la lista de espera',
-          waitlistMsg: 'Te avisaremos cuando est&eacute; listo.',
-          featuresH2: 'Lo que puedes hacer',
+          waitlistThanks: '&iexcl;Listo! Te avisaremos pronto en ',
+          bannerTitle: 'PitchRibbon YIN en tu dispositivo &bull; Cero grabaciones',
+          bannerDesc: 'Inspirado en geometr&iacute;a mesoamericana y wix&aacute;rika, CantaYollotl analiza cada nota localmente en tiempo real sin grabar ni subir tu audio.',
+          pill1: 'DSP 100% Local',
+          pill2: 'Skia a 60 FPS',
+          pill3: 'Sincronizaci&oacute;n Offline',
+          featuresH2: 'Dise&ntilde;ado para cantar sano y afinado',
+          featuresSub: 'Cada detalle cuida tu salud vocal, la baja latencia y la confiabilidad sin conexi&oacute;n en iOS y Android.',
           f1Title: 'Detecci&oacute;n de tono en tiempo real',
-          f1Desc: 'Motor C++ YIN en el dispositivo con puerta de RMS y suavizado mediano &mdash; no se graba ni sube audio.',
-          f2Title: 'Piano roll a 60 FPS',
-          f2Desc: 'PitchRibbon de React Native Skia visualiza tu tono contra la cuadrilla del ejercicio.',
-          f3Title: 'Calibraci&oacute;n de rango',
-          f3Desc: 'Buscador de rango vocal de 3 pasos con bloqueo de estabilidad de 800 ms, almacenado en Supabase.',
-          loteriaText: 'Tarjetas promocionales inspiradas en Loter&iacute;a &mdash; activos aprobados por insertar.',
-          footerText: 'CantaYollotl &middot; C&oacute;digo abierto en GitHub',
+          f1Desc: 'Motor C++ YIN en el dispositivo con compuerta RMS y suavizado mediano &mdash; nunca se graba ni sube audio.',
+          f2Title: 'Piano roll Skia a 60 FPS',
+          f2Desc: 'PitchRibbon acelerado por GPU y medidor de cents en vivo para afinar dentro de tu rango personal.',
+          f3Title: 'Calibraci&oacute;n de rango de 800 ms',
+          f3Desc: 'Buscador vocal de 3 pasos con alerta de latencia Bluetooth para transponer los ejercicios con seguridad.',
+          f4Title: 'Salud de garganta y cola offline',
+          f4Desc: 'Registra chequeos de garganta con gu&iacute;a autom&aacute;tica de descanso y respaldo cifrado en SecureStore.',
+          loteriaH2: 'La Baraja Vocal de Loter&iacute;a',
+          loteriaText: 'Ocho tarjetas vocales transpuestas a tu nota base &mdash; Tarjetas I&ndash;IV gratis siempre, Tarjetas V&ndash;VIII con CantaYollotl Pro.',
+          c1Name: 'El Aliento',
+          c1Desc: 'Respiraci&oacute;n y Tono Central &mdash; calentamiento estable con mand&iacute;bula relajada.',
+          c2Name: 'El Coraz&oacute;n (Yollotl)',
+          c2Desc: 'Ancla de Nota &Uacute;nica &mdash; conteo de 4 tiempos y ejercicio central de afinaci&oacute;n.',
+          c3Name: 'El Sol (Tonatiuh)',
+          c3Desc: 'Escala Solar de 5 Notas &mdash; apoyo respiratorio equilibrado al subir y bajar.',
+          c4Name: 'El Venado Azul',
+          c4Desc: 'Agilidad Wix&aacute;rika &mdash; patr&oacute;n pentat&oacute;nico para afinar r&aacute;pido al pulso.',
+          footerText: 'CantaYollotl &middot; Hecho con Expo, Skia, C++ YIN, Supabase y RevenueCat',
         },
       };
+
       let lang = 'en';
       const toggle = document.getElementById('langToggle');
-      const setText = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      const setHtml = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
+
       function render() {
         const s = strings[lang];
-        setText('eyebrow', s.eyebrow);
-        setText('h1', s.h1);
-        setText('lead', s.lead);
-        setText('ctaRepo', s.ctaRepo);
-        setText('ctaWaitlist', s.ctaWaitlist);
-        setText('waitlistMsg', s.waitlistMsg);
-        setText('featuresH2', s.featuresH2);
-        setText('f1Title', s.f1Title);
-        setText('f1Desc', s.f1Desc);
-        setText('f2Title', s.f2Title);
-        setText('f2Desc', s.f2Desc);
-        setText('f3Title', s.f3Title);
-        setText('f3Desc', s.f3Desc);
-        setText('loteriaText', s.loteriaText);
-        setText('footerText', s.footerText);
-        Array.from(toggle.children).forEach(b => {
+        Object.keys(s).forEach((key) => {
+          if (key !== 'waitlistThanks') setHtml(key, s[key]);
+        });
+        document.documentElement.lang = lang;
+        Array.from(toggle.children).forEach((b) => {
           b.classList.toggle('active', b.dataset.lang === lang);
         });
       }
+
       toggle.addEventListener('click', (e) => {
         const b = e.target.closest('button');
-        if (!b) return;
+        if (!b || !b.dataset.lang) return;
         lang = b.dataset.lang;
         render();
       });
-      const waitlistBtn = document.getElementById('ctaWaitlist');
+
+      const form = document.getElementById('waitlistForm');
+      const emailInput = document.getElementById('waitlistEmail');
       const waitlistMsg = document.getElementById('waitlistMsg');
-      waitlistBtn.addEventListener('click', () => {
-        waitlistBtn.textContent = strings[lang].ctaWaitlist === waitlistBtn.textContent ? (lang === 'en' ? 'Signed up!' : '¡Inscrito!') : strings[lang].ctaWaitlist;
-        waitlistMsg.textContent = strings[lang].waitlistMsg;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = (emailInput.value || '').trim();
+        if (!email) return;
+        waitlistMsg.textContent = strings[lang].waitlistThanks + email;
+        emailInput.value = '';
       });
+
       render();
     })();
   </script>

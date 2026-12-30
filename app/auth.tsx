@@ -12,6 +12,8 @@ import {
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Purchases from 'react-native-purchases';
+import { WixaricaDivider, YollotlEmblem } from '../components/YollotlBrand';
+import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 import { signInWithGoogleNative } from '../lib/googleAuth';
 
@@ -25,6 +27,7 @@ function getErrorCode(err: unknown): string | undefined {
 }
 
 export default function AuthScreen() {
+  const { locale, setLocale, t } = useI18n();
   const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -197,13 +200,33 @@ export default function AuthScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.eyebrow}>CANTAYOLLOTL</Text>
+      <WixaricaDivider />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <YollotlEmblem size={44} />
+          <Text style={styles.eyebrow}>CANTAYOLLOTL</Text>
+        </View>
+        <Pressable
+          style={{
+            borderWidth: 1,
+            borderColor: '#334155',
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 5,
+            backgroundColor: '#0f172a',
+          }}
+          onPress={() => void setLocale(locale === 'en' ? 'es' : 'en')}
+        >
+          <Text style={{ color: '#38bdf8', fontSize: 12, fontWeight: '800' }}>
+            {locale === 'en' ? 'ES' : 'EN'}
+          </Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.title}>
-        {mode === 'signin' ? 'Sign In' : 'Create Account'}
+        {mode === 'signin' ? t('authSignIn') : t('authSignUp')}
       </Text>
-      <Text style={styles.subtitle}>
-        Sync your vocal range calibration, daily streaks, and offline pitch logs.
-      </Text>
+      <Text style={styles.subtitle}>{t('authSubtitle')}</Text>
 
       <View style={styles.modeRow}>
         <Pressable
@@ -219,7 +242,7 @@ export default function AuthScreen() {
               mode === 'signin' && styles.modeTextActive,
             ]}
           >
-            Sign In
+            {t('authSignIn')}
           </Text>
         </Pressable>
         <Pressable
@@ -235,7 +258,7 @@ export default function AuthScreen() {
               mode === 'signup' && styles.modeTextActive,
             ]}
           >
-            Sign Up
+            {t('authSignUp')}
           </Text>
         </Pressable>
       </View>
@@ -286,7 +309,7 @@ export default function AuthScreen() {
             <ActivityIndicator color="#06101d" />
           ) : (
             <Text style={styles.primaryBtnText}>
-              {mode === 'signin' ? 'Continue with Email' : 'Create Account'}
+              {mode === 'signin' ? t('authContinueEmail') : t('authSignUp')}
             </Text>
           )}
         </Pressable>
@@ -305,7 +328,7 @@ export default function AuthScreen() {
           {isGoogleLoading ? (
             <ActivityIndicator color="#070b16" />
           ) : (
-            <Text style={styles.googleBtnText}>Continue with Google</Text>
+            <Text style={styles.googleBtnText}>{t('authContinueGoogle')}</Text>
           )}
         </Pressable>
 
@@ -331,9 +354,7 @@ export default function AuthScreen() {
         style={styles.guestBtn}
         onPress={() => router.replace('/(tabs)')}
       >
-        <Text style={styles.guestText}>
-          Continue offline with safe voice presets
-        </Text>
+        <Text style={styles.guestText}>{t('authGuest')}</Text>
       </Pressable>
     </ScrollView>
   );
